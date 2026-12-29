@@ -211,10 +211,10 @@ cd packages/db && npx prisma migrate deploy
 Under **Environment Variables**:
 
 ```
-NEXT_PUBLIC_API_URL=https://futureed-api-xxxxx.ondigitalocean.app
+API_URL=https://futureed-api-xxxxx.ondigitalocean.app
 ```
 
-> This is the only frontend env var. It must start with `NEXT_PUBLIC_` to be exposed in the browser.
+> This is the only frontend env var. It is server-only: the browser calls `/api/v1/*` on the web domain and Next.js rewrites it to this address. Redeploy after changing it.
 
 ### 4.4 Deploy
 
@@ -258,7 +258,7 @@ FRONTEND_URL=https://lms.futureeducation.in
 API_BASE_URL=https://api.futureeducation.in/api/v1
 
 # Frontend (Vercel)
-NEXT_PUBLIC_API_URL=https://api.futureeducation.in
+API_URL=https://api.futureeducation.in
 ```
 
 ---
@@ -357,7 +357,7 @@ For 17 users the Basic plan ($5/mo, 512MB RAM) is more than sufficient. If you e
 
 | Variable | Required | Example |
 |----------|----------|---------|
-| `NEXT_PUBLIC_API_URL` | Yes | `https://yourapi.ondigitalocean.app` |
+| `API_URL` | Yes | `https://yourapi.ondigitalocean.app` |
 
 ---
 
@@ -371,7 +371,7 @@ For 17 users the Basic plan ($5/mo, 512MB RAM) is more than sufficient. If you e
 - [ ] Code pushed to GitHub
 - [ ] DigitalOcean App Platform app created with all env vars
 - [ ] Backend health check returns `{"status":"ok"}`
-- [ ] Vercel project created with `NEXT_PUBLIC_API_URL` pointing to DigitalOcean
+- [ ] Vercel project created with `API_URL` pointing to DigitalOcean
 - [ ] Backend `CORS_ORIGIN` updated to Vercel URL
 - [ ] Database migrations run on production
 - [ ] Login works end-to-end

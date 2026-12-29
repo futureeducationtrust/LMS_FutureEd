@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { Copy, Check, RefreshCw, Zap, MessageSquare, FileText } from "lucide-react";
 import dayjs from "dayjs";
 import relativeTime from "dayjs/plugin/relativeTime";
@@ -106,10 +106,13 @@ export default function MetaIntegrationPage() {
   const [formId, setFormId] = useState("");
   const [since, setSince] = useState("");
 
-  // Use env-aware URL
-  const apiBase =
-    process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000";
-  const webhookDisplayUrl = `${apiBase}/api/v1/meta/webhook`;
+  // This app forwards /api/v1/* to the API, so the webhook works on this origin.
+  const origin = useSyncExternalStore(
+    () => () => {},
+    () => window.location.origin,
+    () => "",
+  );
+  const webhookDisplayUrl = `${origin}/api/v1/meta/webhook`;
 
   return (
     <div className="max-w-3xl space-y-6">
