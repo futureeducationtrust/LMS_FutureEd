@@ -90,7 +90,7 @@ export default function NewUserPage() {
           label="Work Email"
           type="email"
           required
-          placeholder="employee@futureeducation.in"
+          placeholder="employee@futureeducationtrust.in"
           value={form.email}
           onChange={(e) => setForm((p) => ({ ...p, email: e.target.value }))}
           error={errors["email"]}

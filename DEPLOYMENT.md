@@ -242,23 +242,23 @@ Click **Save** → the backend auto-redeploys.
 
 ### Frontend (Vercel)
 1. Vercel dashboard → your project → **Settings** → **Domains**
-2. Add `lms.futureeducation.in` (or whatever your domain is)
+2. Add `lms.futureeducationtrust.in` (or whatever your domain is)
 3. Vercel gives you DNS records — add them in your domain registrar
 
 ### Backend (DigitalOcean)
 1. App Platform → your app → **Settings** → **Domains**
-2. Add `api.futureeducation.in`
+2. Add `api.futureeducationtrust.in`
 3. Add the CNAME record in your domain registrar
 
 After custom domains are live, update env vars:
 ```
 # Backend
-CORS_ORIGIN=https://lms.futureeducation.in
-FRONTEND_URL=https://lms.futureeducation.in
-API_BASE_URL=https://api.futureeducation.in/api/v1
+CORS_ORIGIN=https://lms.futureeducationtrust.in
+FRONTEND_URL=https://lms.futureeducationtrust.in
+API_BASE_URL=https://api.futureeducationtrust.in/api/v1
 
 # Frontend (Vercel)
-API_URL=https://api.futureeducation.in
+API_URL=https://api.futureeducationtrust.in
 ```
 
 ---
@@ -267,7 +267,7 @@ API_URL=https://api.futureeducation.in
 
 ### 6.1 Health Check
 ```
-GET https://api.futureeducation.in/health
+GET https://api.futureeducationtrust.in/health
 → { "status": "ok" }
 ```
 
