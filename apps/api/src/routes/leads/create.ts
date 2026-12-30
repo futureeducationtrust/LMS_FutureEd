@@ -16,6 +16,7 @@ import {
 } from "../../services/cache";
 import { syncLeadFollowUpTask } from "../../services/followUpTasks";
 import {
+  addLeadsToCampaign,
   resolveWritableCampaign,
   ensureCampaignMembership,
   type WritableCampaign,
@@ -116,6 +117,14 @@ export async function createLeadRoute(fastify: FastifyInstance): Promise<void> {
                   newValue: { status: "ATTEMPTED_CONTACT" },
                 },
               });
+              if (campaign) {
+                await addLeadsToCampaign(tx, {
+                  leadIds: [duplicateResult.originalLeadId],
+                  campaign,
+                  actorUserId: userId,
+                  move: false,
+                });
+              }
             });
 
             await invalidateAnalyticsCache(fastify.redis);
@@ -144,7 +153,7 @@ export async function createLeadRoute(fastify: FastifyInstance): Promise<void> {
           });
 
           // Add continuation note to original lead
-          await fastify.prisma.$transaction(async (tx) => {
+          const campaignResult = await fastify.prisma.$transaction(async (tx) => {
             await tx.interactionLog.create({
               data: {
                 leadId: continuation.existingLeadId,
@@ -203,7 +212,31 @@ export async function createLeadRoute(fastify: FastifyInstance): Promise<void> {
                 });
               }
             }
+
+            // The user picked a campaign: the existing lead joins it, unless
+            // it already belongs to another one.
+            return campaign
+              ? addLeadsToCampaign(tx, {
+                  leadIds: [continuation.existingLeadId],
+                  campaign,
+                  actorUserId: userId,
+                  move: false,
+                })
+              : null;
           });
+
+          let campaignNote = "";
+          if (campaign && campaignResult) {
+            if (campaignResult.added > 0) {
+              campaignNote = ` The existing lead was added to campaign "${campaign.name}".`;
+            } else if (campaignResult.alreadyIn > 0) {
+              campaignNote = ` It is already in campaign "${campaign.name}".`;
+            } else if (campaignResult.inOtherCampaign) {
+              campaignNote = ` It stays in campaign "${campaignResult.inOtherCampaign.name}". To move it, open the lead and change its campaign.`;
+            } else if (campaignResult.otherBranch > 0) {
+              campaignNote = ` It belongs to another branch, so it was not added to campaign "${campaign.name}".`;
+            }
+          }
 
           await invalidateAnalyticsCache(fastify.redis);
           await invalidateActivityCache(fastify.redis, branchId, userId);
@@ -214,7 +247,7 @@ export async function createLeadRoute(fastify: FastifyInstance): Promise<void> {
               requiresAction: "DUPLICATE_REDIRECTED",
               existingLeadId: duplicateResult.originalLeadId,
               matchType: duplicateResult.matchType,
-              message: `Duplicate detected. Enquiry added to existing lead.`,
+              message: `Duplicate detected. Enquiry added to existing lead.${campaignNote}`,
             },
           });
         }

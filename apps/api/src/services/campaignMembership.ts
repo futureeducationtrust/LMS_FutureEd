@@ -56,3 +56,73 @@ export async function ensureCampaignMembership(
     skipDuplicates: true,
   });
 }
+
+export type AddToCampaignResult = {
+  added: number;         // now in the campaign (includes moved)
+  moved: number;         // of those, taken out of another campaign
+  alreadyIn: number;
+  otherBranch: number;   // skipped: a campaign only holds its own branch's leads
+  inOtherCampaign: { id: string; name: string } | null; // skipped because move was false
+};
+
+// Put leads that already exist into a campaign. Status and owner are left
+// alone, so a worked lead shows under the campaign's Active tab. A lead is in
+// one campaign at a time: with move=false it stays where it is, with
+// move=true it leaves its old campaign.
+export async function addLeadsToCampaign(
+  tx: Prisma.TransactionClient,
+  params: {
+    leadIds: string[];
+    campaign: WritableCampaign;
+    actorUserId: string;
+    move: boolean;
+  },
+): Promise<AddToCampaignResult> {
+  const { campaign, actorUserId, move } = params;
+  const leads = await tx.lead.findMany({
+    where: { id: { in: params.leadIds } },
+    select: {
+      id: true,
+      branchId: true,
+      assignedToId: true,
+      campaign: { select: { id: true, name: true } },
+    },
+  });
+
+  const result: AddToCampaignResult = { added: 0, moved: 0, alreadyIn: 0, otherBranch: 0, inOtherCampaign: null };
+  const toAdd: typeof leads = [];
+  for (const lead of leads) {
+    if (lead.campaign?.id === campaign.id) result.alreadyIn++;
+    else if (lead.branchId !== campaign.branchId) result.otherBranch++;
+    else if (lead.campaign && !move) result.inOtherCampaign = lead.campaign;
+    else {
+      toAdd.push(lead);
+      if (lead.campaign) result.moved++;
+    }
+  }
+  result.added = toAdd.length;
+  if (toAdd.length === 0) return result;
+
+  const ids = toAdd.map((l) => l.id);
+  await tx.lead.updateMany({ where: { id: { in: ids } }, data: { campaignId: campaign.id } });
+
+  // Current owners must see the campaign in their own list.
+  const owners = [...new Set(toAdd.flatMap((l) => (l.assignedToId ? [l.assignedToId] : [])))];
+  if (owners.length > 0) {
+    await tx.campaignAssignee.createMany({
+      data: owners.map((userId) => ({ campaignId: campaign.id, userId, assignedById: actorUserId })),
+      skipDuplicates: true,
+    });
+  }
+
+  await tx.auditLog.createMany({
+    data: toAdd.map((l) => ({
+      leadId: l.id,
+      userId: actorUserId,
+      action: "CAMPAIGN_CHANGED",
+      oldValue: { campaignId: l.campaign?.id ?? null },
+      newValue: { campaignId: campaign.id },
+    })),
+  });
+  return result;
+}

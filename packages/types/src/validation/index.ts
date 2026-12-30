@@ -32,6 +32,7 @@ export {
   TransitionLeadSchema,
   AssignLeadSchema,
   BulkAssignSchema,
+  BulkCampaignSchema,
   BulkStatusSchema,
   LeadListQuerySchema,
 } from "./lead";
@@ -41,6 +42,7 @@ export type {
   TransitionLeadInput,
   AssignLeadInput,
   BulkAssignInput,
+  BulkCampaignInput,
   BulkStatusInput,
   LeadListQuery,
 } from "./lead";

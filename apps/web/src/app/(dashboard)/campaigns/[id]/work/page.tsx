@@ -155,6 +155,9 @@ export default function CampaignWorkPage() {
 
   const campaign = queue.data?.campaign ?? work.data?.campaign;
   const counts = queue.data?.counts ?? { new: 0, active: 0 };
+  const hasFilters = !!(search || statuses.length || assignees.length || dates.dateFrom || dates.dateTo);
+  const otherTab: QueueTab = tab === "new" ? "active" : "new";
+  const otherTabMatches = queue.data?.otherTabMatches ?? 0;
 
   return (
     // Full-height two-pane layout inside the dashboard shell
@@ -210,14 +213,22 @@ export default function CampaignWorkPage() {
 
         {/* List */}
         <div className="flex-1 overflow-y-auto">
+          {hasFilters && !queue.isLoading && otherTabMatches > 0 && (
+            <button
+              onClick={() => setTab(otherTab)}
+              className="w-full px-4 py-2.5 text-left text-sm font-medium text-primary bg-primary/5 border-b border-surface-200 hover:bg-primary/10"
+            >
+              {otherTabMatches} match{otherTabMatches > 1 ? "es" : ""} in {otherTab === "active" ? "Active" : "New"} — show
+            </button>
+          )}
           {queue.isLoading ? (
             <div className="p-8 flex justify-center"><Spinner /></div>
           ) : list.length === 0 ? (
             <div className="p-6 text-center">
               <p className="text-sm text-gray-600">
-                {search || statuses.length || assignees.length || dates.dateFrom || dates.dateTo ? "No leads match these filters." : tab === "new" ? "No new leads left in this campaign." : "No worked leads yet."}
+                {hasFilters ? `No matching leads in ${tab === "new" ? "New" : "Active"}.` : tab === "new" ? "No new leads left in this campaign." : "No worked leads yet."}
               </p>
-              {tab === "new" && counts.active > 0 && !search && (
+              {tab === "new" && counts.active > 0 && !hasFilters && (
                 <button onClick={() => setTab("active")} className="mt-2 text-sm text-primary underline underline-offset-2">
                   Go to Active leads ({counts.active})
                 </button>

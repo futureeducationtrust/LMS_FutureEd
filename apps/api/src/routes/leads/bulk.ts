@@ -6,6 +6,7 @@ import {
   LeadStatus,
   Role,
   BulkAssignSchema,
+  BulkCampaignSchema,
   BulkStatusSchema,
 } from "@lms/types";
 import { validateBody } from "../../middleware/validate";
@@ -14,7 +15,11 @@ import {
   invalidateAnalyticsCache,
 } from "../../services/cache";
 import { syncLeadFollowUpTask } from "../../services/followUpTasks";
-import { ensureCampaignMembership } from "../../services/campaignMembership";
+import {
+  addLeadsToCampaign,
+  ensureCampaignMembership,
+  resolveWritableCampaign,
+} from "../../services/campaignMembership";
 
 export async function bulkLeadRoutes(fastify: FastifyInstance): Promise<void> {
   // ── POST /leads/bulk-assign ──
@@ -132,6 +137,48 @@ export async function bulkLeadRoutes(fastify: FastifyInstance): Promise<void> {
       return reply.status(200).send({
         success: true,
         data: { assigned: leadIds.length, assignedToId },
+      });
+    },
+  );
+
+  // ── POST /leads/bulk-campaign — put existing leads into a campaign ──
+  fastify.post(
+    "/bulk-campaign",
+    {
+      preHandler: [authenticate, authorize([Role.ADMIN, Role.SUB_ADMIN])],
+    },
+    async (request, reply) => {
+      const validation = validateBody(BulkCampaignSchema, request.body);
+      if (!validation.success) {
+        return reply.status(400).send({ success: false, ...validation.error });
+      }
+      const { leadIds, campaignId } = validation.data;
+
+      const target = await resolveWritableCampaign(fastify.prisma, campaignId, request.user);
+      if (!target.ok) {
+        return reply.status(target.status).send({
+          success: false,
+          error: { code: target.code, message: target.message },
+        });
+      }
+
+      const result = await fastify.prisma.$transaction((tx) =>
+        addLeadsToCampaign(tx, {
+          leadIds,
+          campaign: target.campaign,
+          actorUserId: request.user.id,
+          move: true,
+        }),
+      );
+
+      await invalidateAnalyticsCache(fastify.redis);
+
+      return reply.status(200).send({
+        success: true,
+        data: {
+          ...result,
+          campaign: { id: target.campaign.id, name: target.campaign.name },
+        },
       });
     },
   );

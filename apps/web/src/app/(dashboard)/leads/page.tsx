@@ -10,6 +10,7 @@ import {
   CheckSquare,
   Users,
   ArrowRightLeft,
+  Megaphone,
 } from "lucide-react";
 import { useLeadList, useAssignableUsers } from "@/hooks/useLeads";
 import { useQueryClient } from "@tanstack/react-query";
@@ -18,6 +19,7 @@ import { LeadTable } from "@/components/leads/LeadTable";
 import { ColumnChooser } from "@/components/leads/ColumnChooser";
 import { useLeadColumns } from "@/hooks/useLeadColumns";
 import { LeadCards } from "@/components/leads/LeadCards";
+import { AddToCampaignModal } from "@/components/leads/AddToCampaignModal";
 import { EmptyLeads } from "@/components/leads/EmptyLeads";
 import { Pagination } from "@/components/ui/Pagination";
 import { Modal } from "@/components/ui/Modal";
@@ -123,6 +125,7 @@ export default function LeadsPage() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [bulkAssignModal, setBulkAssignModal] = useState(false);
   const [bulkStatusModal, setBulkStatusModal] = useState(false);
+  const [campaignModal, setCampaignModal] = useState(false);
   const [bulkAssignee, setBulkAssignee] = useState("");
   const [bulkStatus, setBulkStatus] = useState<LeadStatus | "">("");
   const [bulkLoading, setBulkLoading] = useState(false);
@@ -266,14 +269,14 @@ export default function LeadsPage() {
 
       {/* Bulk action bar — shows when items selected */}
       {isManager && selected.size > 0 && (
-        <div className="bg-primary-50 border border-primary-200 rounded-xl px-4 py-3 flex items-center gap-4">
+        <div className="bg-primary-50 border border-primary-200 rounded-xl px-4 py-3 flex flex-wrap items-center gap-4">
           <div className="flex items-center gap-2">
             <CheckSquare size={15} className="text-primary" />
             <span className="text-sm font-semibold text-primary">
               {selected.size} lead{selected.size > 1 ? "s" : ""} selected
             </span>
           </div>
-          <div className="flex items-center gap-2 ml-auto">
+          <div className="flex flex-wrap items-center gap-2 ml-auto">
             <Button
               size="sm"
               variant="secondary"
@@ -287,6 +290,13 @@ export default function LeadsPage() {
               onClick={() => setBulkStatusModal(true)}
             >
               <ArrowRightLeft size={13} /> Bulk Status
+            </Button>
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => setCampaignModal(true)}
+            >
+              <Megaphone size={13} /> Add to Campaign
             </Button>
             <Button
               size="sm"
@@ -443,6 +453,17 @@ export default function LeadsPage() {
           </div>
         </div>
       </Modal>
+
+      {campaignModal && (
+        <AddToCampaignModal
+          leads={Array.from(selected, (id) => ({
+            id,
+            campaign: data?.leads.find((l) => l.id === id)?.campaign ?? null,
+          }))}
+          onClose={() => setCampaignModal(false)}
+          onAdded={() => setSelected(new Set())}
+        />
+      )}
 
       {/* Bulk Status Modal */}
       <Modal

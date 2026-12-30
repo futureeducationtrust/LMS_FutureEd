@@ -124,6 +124,12 @@ export const BulkAssignSchema = z.object({
   reason: z.string().trim().max(500).optional(),
 });
 
+// ── Bulk add to campaign ──
+export const BulkCampaignSchema = z.object({
+  leadIds: z.array(z.string().cuid()).min(1).max(80), // one full page of the leads list
+  campaignId: z.string().cuid(),
+});
+
 // ── Bulk Status ──
 export const BulkStatusSchema = z.object({
   leadIds: z.array(z.string().cuid()).min(1).max(50),
@@ -170,5 +176,6 @@ export type UpdateLeadInput = z.infer<typeof UpdateLeadSchema>;
 export type TransitionLeadInput = z.infer<typeof TransitionLeadSchema>;
 export type AssignLeadInput = z.infer<typeof AssignLeadSchema>;
 export type BulkAssignInput = z.infer<typeof BulkAssignSchema>;
+export type BulkCampaignInput = z.infer<typeof BulkCampaignSchema>;
 export type BulkStatusInput = z.infer<typeof BulkStatusSchema>;
 export type LeadListQuery = z.infer<typeof LeadListQuerySchema>;

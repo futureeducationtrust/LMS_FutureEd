@@ -603,14 +603,14 @@ export async function campaignRoutes(fastify: FastifyInstance): Promise<void> {
     const and: Record<string, unknown>[] = [];
 
     // Tab decides the status universe; a multi-select narrows within it.
-    if (tab === "new") {
-      and.push({ status: "NEW" });
-    } else {
+    // Kept apart from `and` so the other tab can be counted with the same filters.
+    let tabStatus: Record<string, unknown> = { status: "NEW" };
+    if (tab === "active") {
       const picked = (q.statuses ?? q.status ?? "")
         .split(",")
         .map((s) => s.trim())
         .filter((s) => s && s !== "NEW");
-      and.push(picked.length > 0 ? { status: { in: picked } } : { status: { not: "NEW" } });
+      tabStatus = picked.length > 0 ? { status: { in: picked } } : { status: { not: "NEW" } };
     }
 
     // Assignee multi-select — managers only; employees are already scoped to themselves.
@@ -655,9 +655,15 @@ export async function campaignRoutes(fastify: FastifyInstance): Promise<void> {
       });
     }
 
-    const where = { ...scope, AND: and } as never;
+    const where = { ...scope, AND: [...and, tabStatus] } as never;
+    // Matches hiding on the other tab, so a search never looks like the lead
+    // left the campaign when it only moved from New to Active.
+    const otherTabWhere = {
+      ...scope,
+      AND: [...and, { status: tab === "new" ? { not: "NEW" } : "NEW" }],
+    } as never;
 
-    const [leads, newCount, activeCount] = await Promise.all([
+    const [leads, newCount, activeCount, otherTabMatches] = await Promise.all([
       fastify.prisma.lead.findMany({
         where,
         select: {
@@ -682,6 +688,7 @@ export async function campaignRoutes(fastify: FastifyInstance): Promise<void> {
       }),
       fastify.prisma.lead.count({ where: { ...scope, status: "NEW" } }),
       fastify.prisma.lead.count({ where: { ...scope, status: { not: "NEW" } } }),
+      fastify.prisma.lead.count({ where: otherTabWhere }),
     ]);
 
     return reply.status(200).send({
@@ -690,6 +697,7 @@ export async function campaignRoutes(fastify: FastifyInstance): Promise<void> {
         campaign: { id: campaign.id, name: campaign.name },
         tab,
         counts: { new: newCount, active: activeCount },
+        otherTabMatches,
         leads: leads.map((l) => ({
           id: l.id,
           studentName: l.studentName,

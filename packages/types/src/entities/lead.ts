@@ -58,6 +58,7 @@ export type Lead = {
   metaAdName: string | null;
   assignedTo: UserSummary | null;
   createdBy: UserSummary;
+  campaign: { id: string; name: string } | null;
   courses: LeadCourse[];
   createdAt: Date;
   updatedAt: Date;

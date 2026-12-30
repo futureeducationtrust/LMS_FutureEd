@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import api from "@/lib/api";
+import api, { extractApiError } from "@/lib/api";
+import toast from "@/lib/toast";
 import type { LeadSummary } from "./useLeads";
 
 export type CampaignAssigneeSummary = { id: string; name: string; email: string };
@@ -150,6 +151,40 @@ export function useAssignCampaign() {
   });
 }
 
+// Put existing leads into a campaign (moves them out of any other one).
+export function useAddLeadsToCampaign() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: { leadIds: string[]; campaignId: string }) => {
+      const { data } = await api.post<{
+        success: true;
+        data: {
+          added: number;
+          moved: number;
+          alreadyIn: number;
+          otherBranch: number;
+          campaign: { id: string; name: string };
+        };
+      }>("/leads/bulk-campaign", body);
+      return data.data;
+    },
+    onSuccess: (r) => {
+      const notes = [
+        r.alreadyIn > 0 ? `${r.alreadyIn} already in this campaign.` : "",
+        r.otherBranch > 0 ? `${r.otherBranch} skipped (another branch).` : "",
+      ].filter(Boolean);
+      const title = `${r.added} lead${r.added === 1 ? "" : "s"} added to "${r.campaign.name}"`;
+      const msg = notes.length > 0 ? { title, message: notes.join(" ") } : title;
+      if (r.added > 0) toast.success(msg);
+      else toast.warning(msg);
+      for (const key of ["leads", "lead", "campaigns", "campaign", "campaign-options", "campaign-queue", "campaign-work"]) {
+        void qc.invalidateQueries({ queryKey: [key] });
+      }
+    },
+    onError: (e) => toast.error({ title: "Failed to add to campaign", message: extractApiError(e) }),
+  });
+}
+
 export function useUpdateCampaign() {
   const qc = useQueryClient();
   return useMutation({
@@ -199,6 +234,7 @@ export type CampaignQueue = {
   campaign: { id: string; name: string };
   tab: QueueTab;
   counts: { new: number; active: number };
+  otherTabMatches?: number; // leads on the other tab matching the same search/filters
   leads: QueueLead[];
 };
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import dayjs from "dayjs";
 import relativeTime from "dayjs/plugin/relativeTime";
 import {
@@ -12,12 +13,14 @@ import {
   Calendar,
   X,
   Check,
+  Megaphone,
 } from "lucide-react";
 import { StatusTransition } from "./StatusTransition";
 import { QuickAssignModal } from "./QuickAssignModal";
+import { AddToCampaignModal } from "./AddToCampaignModal";
 import { useAuthStore } from "@/store/auth";
 import { canAssignLead } from "@lms/auth";
-import { Role, type Lead } from "@lms/types";
+import { LeadStatus, Role, type Lead } from "@lms/types";
 import { useUpdateLead } from "@/hooks/useLeads";
 import { cn } from "@/lib/utils";
 
@@ -164,6 +167,7 @@ function FollowUpCard({ lead }: { lead: Lead }) {
 export function LeadSidebar({ lead }: { lead: Lead }) {
   const { user } = useAuthStore();
   const [showAssignModal, setShowAssignModal] = useState(false);
+  const [showCampaignModal, setShowCampaignModal] = useState(false);
 
   const canTransition =
     !!user &&
@@ -288,6 +292,37 @@ export function LeadSidebar({ lead }: { lead: Lead }) {
         )}
       </div>
 
+      {/* Campaign card */}
+      {(lead.campaign || canAssign) && (
+        <div className="bg-white border border-surface-200 rounded-xl p-4 space-y-3">
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
+              Campaign
+            </p>
+            {canAssign && (
+              <button
+                type="button"
+                onClick={() => setShowCampaignModal(true)}
+                className="text-xs text-primary font-medium hover:underline"
+              >
+                {lead.campaign ? "Change" : "Add"}
+              </button>
+            )}
+          </div>
+          {lead.campaign ? (
+            <Link
+              href={`/campaigns/${lead.campaign.id}/work?lead=${lead.id}&tab=${lead.status === LeadStatus.NEW ? "new" : "active"}`}
+              className="flex items-start gap-2 text-sm font-medium text-primary hover:underline"
+            >
+              <Megaphone size={14} className="mt-0.5 shrink-0" />
+              <span className="min-w-0 break-words">{lead.campaign.name}</span>
+            </Link>
+          ) : (
+            <p className="text-sm text-gray-400">Not in a campaign</p>
+          )}
+        </div>
+      )}
+
       {/* Courses card */}
       {lead.courses.length > 0 && (
         <div className="bg-white border border-surface-200 rounded-xl p-4 space-y-3">
@@ -308,6 +343,13 @@ export function LeadSidebar({ lead }: { lead: Lead }) {
             ))}
           </div>
         </div>
+      )}
+
+      {showCampaignModal && (
+        <AddToCampaignModal
+          leads={[{ id: lead.id, campaign: lead.campaign }]}
+          onClose={() => setShowCampaignModal(false)}
+        />
       )}
 
       {showAssignModal && (

@@ -97,6 +97,8 @@ export function useTransitionLead(leadId: string) {
     onSuccess: () => {
       toast.success("Status updated");
       void qc.invalidateQueries({ queryKey: ["lead", leadId] });
+      // The lead may have moved from the campaign's New tab to Active.
+      void qc.invalidateQueries({ queryKey: ["campaign-queue"] });
       void qc.invalidateQueries({ queryKey: ["interactions", leadId] });
       void qc.invalidateQueries({ queryKey: ["leads"] });
     },
