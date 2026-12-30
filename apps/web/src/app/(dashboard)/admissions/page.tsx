@@ -12,13 +12,7 @@ import { ExportExcelButton } from "@/components/leads/ExportExcelButton";
 import { useAuthStore } from "@/store/auth";
 import { Role } from "@lms/types";
 import { formatTimeAgo } from "@/lib/utils";
-
-const ADMISSION_YEAR_START = 2017;
-const ADMISSION_YEAR_END = new Date().getFullYear();
-const ADMISSION_YEAR_OPTIONS = Array.from(
-  { length: ADMISSION_YEAR_END - ADMISSION_YEAR_START + 1 },
-  (_, index) => ADMISSION_YEAR_END - index,
-);
+import { getAdmissionYearOptions } from "@/lib/admissionYears";
 
 export default function AdmissionsPage() {
   const { user } = useAuthStore();
@@ -119,7 +113,7 @@ export default function AdmissionsPage() {
           className="px-3 py-2 rounded-lg border border-surface-200 text-sm outline-none focus:border-primary bg-white"
         >
           <option value="">All Years</option>
-          {ADMISSION_YEAR_OPTIONS.map((optionYear) => (
+          {getAdmissionYearOptions().map((optionYear) => (
             <option key={optionYear} value={String(optionYear)}>
               {optionYear}
             </option>
